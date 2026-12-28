@@ -22,6 +22,8 @@ import { request } from 'undici';
 import { i } from "mathjs";
 import axios from "axios";
 
+export const GRID_ROW_HEIGHT = 43;
+
 export type Icon = {
     iconPath: string;
     posX: number;
@@ -111,7 +113,7 @@ export class CustomCanvas {
         
         this.context.drawImage(img, 25, 25, 200, 200);
     }   
-    grid(posX: number, posY: number, rows: string[][], fontsize?: number, icons?: Icon[]) {
+    async grid(posX: number, posY: number, rows: string[][], fontsize?: number, icons?: Icon[]) {
 
         let widths = rows[0].map(t => this.context.measureText(t).width-10)
         let font = fontsize || 70;
@@ -126,25 +128,34 @@ export class CustomCanvas {
         } while (average > (this.canvas.width / rows[0].length));
         this.context.font = `${font + 5}px sans-serif`;
 
-        rows.forEach(async (row, i) => {
-            let offsetY = posY + (i * 43)
+        await Promise.all(rows.map(async (row, i) => {
+            const offsetY = posY + (i * GRID_ROW_HEIGHT)
+            const lineY = offsetY + 10;
             this.context.beginPath()
-            this.context.moveTo(posX, offsetY+10);
-            this.context.lineTo(this.canvas.width-posX, offsetY+10);
+            this.context.moveTo(posX, lineY);
+            this.context.lineTo(this.canvas.width-posX, lineY);
             this.context.closePath()
             this.context.stroke();
             this.context.font = i === 0 ? `${font + 10}px sans-serif` : `${font + 5}px sans-serif`;
             for (let j = 0; j < row.length; j++) {
                 this.context.fillText(row[j], ((this.canvas.width / row.length) * j) + posX, offsetY);
             }
-            if (icons && icons[i] && i !== 0) {
-                let icon = await readFile(icons[i].iconPath)
-                const weathericon = new Image();
-                weathericon.src = icon;
-                this.context.drawImage(weathericon, icons[i].posX, offsetY - 40, 64, 64);
+            // Row zero is the header. The icons start with the first forecast.
+            const icon = i > 0 ? icons?.[i - 1] : undefined;
+            if (!icon) return;
+
+            try {
+                // Older canvas versions decode buffers synchronously.
+                const image: Image & { decode?(): Promise<void> } = new Image();
+                image.src = await readFile(icon.iconPath);
+                await image.decode?.();
+                const size = GRID_ROW_HEIGHT - 2;
+                this.context.drawImage(image, icon.posX, lineY - size - 1, size, size);
+            } catch (error) {
+                // Some forecast symbols have no local artwork. Keep the text for those rows.
+                if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
             }
-            
-        })
+        }));
     }
     applyText = (canvas: any, text: any) => {
         const context = canvas.getContext('2d');

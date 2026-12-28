@@ -8,7 +8,7 @@ import temporaryMessage from '../../Functions/temporary-message';
 import moment from 'moment';
 import axios from 'axios';
 import { PageEmbed, PageEmbedOptions } from '../../Functions/PageEmbed'
-import { CustomCanvas, Icon } from '../../Functions/Canvas'
+import { CustomCanvas, GRID_ROW_HEIGHT, Icon } from '../../Functions/Canvas'
 import { ErrorEmbed } from '../../Functions/ErrorEmbed';
 
 export const command: Command = {
@@ -70,16 +70,15 @@ export const command: Command = {
                 return (moment(time).isAfter(moment().add(1, 'days').startOf('day')) && moment(time).isBefore(moment().add(1, 'days').endOf('day')))
             });
 
-            let startPosY = 140
+            const startPosY = 140
 
-            const customcanvas = new CustomCanvas(800, 750)
-            customcanvas.rect(0, 0, 800, 750, '#01B0F1')
-            customcanvas.text(`${name}`, 10, 40, '#FFFFFF', '40px sans-serif')
-
-
-            const customcanvas2 = new CustomCanvas(800, 750)
-            customcanvas2.rect(0, 0, 800, 750, '#01B0F1')
-            customcanvas2.text(`${name} tomorrow`, 10, 40, '#FFFFFF', '40px sans-serif')
+            function forecastCanvas(title: string, hours: number) {
+                const height = Math.max(750, startPosY + hours * GRID_ROW_HEIGHT + 20)
+                const canvas = new CustomCanvas(800, height)
+                canvas.rect(0, 0, 800, height, '#01B0F1')
+                canvas.text(title, 10, 40, '#FFFFFF', '40px sans-serif')
+                return canvas
+            }
 
             function data(data: any, rows: any[], icons: Icon[]) {
                 const { time, data: hourdata } = data;
@@ -130,8 +129,12 @@ export const command: Command = {
                 data(hour, rows2, icons2)
             }
             
-            customcanvas.grid(10, startPosY, rows, 30, icons)
-            customcanvas2.grid(10, startPosY, rows2, 30, icons2)
+            const customcanvas = forecastCanvas(name, icons.length)
+            const customcanvas2 = forecastCanvas(`${name} tomorrow`, icons2.length)
+            await Promise.all([
+                customcanvas.grid(10, startPosY, rows, 30, icons),
+                customcanvas2.grid(10, startPosY, rows2, 30, icons2)
+            ])
 
             const pages: PageEmbedOptions[] = [
                 {
