@@ -230,7 +230,7 @@ See the [open issues](https://github.com/ArvidWedtstein/Memebot/issues) for a fu
 <!-- CONTRIBUTING -->
 ## Contributing
 
-Project has been inactive for quite some time. Contributions will therefore 
+Project has been inactive for quite some time (and quite possibly outdated). Contributions will therefore not be accepted. 
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
